@@ -1,4 +1,4 @@
-// The seven horses' coats and markings, and the painters that put a coat onto each part of a horse.
+// The horses' coats and markings, and the painters that put a coat onto each part of a horse.
 // A painter is a loft's `paint(colour, vertex)` (see shape.js).
 
 import { Color, MathUtils, Vector3 } from 'three';
@@ -39,11 +39,29 @@ export const PLAYER_LOOKS = [
     face: ['stripe'], socks: [2, 2, 2, 2], skiPants: '#7a3fc4', boots: '#1b1c20', patches: WHITE,
   },
 ];
-export const DEALER_LOOK = { // a flea-bitten grey in a dinner suit
-  coat: '#d9d4ca', pale: '#e9e5dd', points: '#b9b2a7', mane: '#ece9e2', muzzle: '#4d4341', ears: '#5b514d',
-  face: [], socks: [0, 0, 0, 0], skiPants: '#c6e12b', boots: '#0d0d10', flecks: '#8b5843',
-  suit: { jacket: '#16171c', lapel: '#2b2c33', shirt: '#efebe3', tie: '#7d1420' },
-};
+// The dealers, all in a dinner suit. Each is what drops in when the one before it has been killed.
+export const DEALER_LOOKS = [
+  { // a flea-bitten grey
+    coat: '#d9d4ca', pale: '#e9e5dd', points: '#b9b2a7', mane: '#ece9e2', muzzle: '#4d4341', ears: '#5b514d',
+    face: [], socks: [0, 0, 0, 0], skiPants: '#c6e12b', boots: '#0d0d10', flecks: '#8b5843',
+    suit: { jacket: '#16171c', lapel: '#2b2c33', shirt: '#efebe3', tie: '#7d1420' },
+  },
+  { // a liver chestnut
+    coat: '#5a2a17', pale: '#7d452a', points: '#4a2112', mane: '#8a4a26', muzzle: '#33201a', ears: '#2a1610',
+    face: ['blaze'], socks: [0, 0, 0, 0], skiPants: '#f08a24', boots: '#0d0d10',
+    suit: { jacket: '#16171c', lapel: '#2b2c33', shirt: '#efebe3', tie: '#1d5a3a' },
+  },
+  { // a buckskin
+    coat: '#b98f55', pale: '#d8ba86', points: '#1c1613', mane: '#15110e', muzzle: '#2e241e', ears: '#1d1612',
+    face: ['star'], socks: [0, 0, 0, 0], skiPants: '#2fb5d9', boots: '#0d0d10',
+    suit: { jacket: '#16171c', lapel: '#2b2c33', shirt: '#efebe3', tie: '#2a3f8f' },
+  },
+  { // a blue roan
+    coat: '#4c5158', pale: '#7b8087', points: '#15161a', mane: '#121317', muzzle: '#1d1c1e', ears: '#17171a',
+    face: ['stripe', 'snip'], socks: [0, 0, 0, 0], skiPants: '#e64b9a', boots: '#0d0d10', flecks: '#b9bcc0',
+    suit: { jacket: '#16171c', lapel: '#2b2c33', shirt: '#efebe3', tie: '#b8861c' },
+  },
+];
 
 // White down the face: from section `from` to section `to` of the head, `width` metres either side of the middle.
 const FACE_MARKINGS = {

@@ -72,7 +72,7 @@ function placeLabels() {
   for (const element of $$('[data-at]')) {
     const id = element.dataset.at;
     const { x, y, visible: inShot } = game.toScreen(anchors.get(id));
-    const visible = inShot && (game.tableStands || !ON_THE_TABLE.test(id));
+    const visible = inShot && !game.filming && (game.tableStands || !ON_THE_TABLE.test(id));
     element.hidden = !visible;
     if (visible) element.style.transform = `translate(${x - element.offsetWidth / 2}px, ${y - element.offsetHeight / 2}px)`;
   }

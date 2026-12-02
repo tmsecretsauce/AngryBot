@@ -18,6 +18,7 @@ import { addProps } from './props.js';
 import { seededRandom } from './random.js';
 import { addRug } from './rug.js';
 import { addSnowboard } from './snowboard.js';
+import { addTrapdoor } from './trapdoor.js';
 import { FLOOR_TILE, PANEL_TILE, PLASTER_TILE, floorMaterial, panellingMaterial, plasterMaterial } from './surfaces.js';
 import { addWindows } from './windows.js';
 
@@ -54,6 +55,7 @@ export function createRoom(renderer) {
   addPatches(kit);
   addCeilingBoards(kit);
   addCeiling(kit);
+  const trapdoor = addTrapdoor(kit);
   addDoor(kit, group);
   const snowfall = addWindows(kit);
   addPosters(kit, group);
@@ -66,13 +68,14 @@ export function createRoom(renderer) {
   addMachines(kit, group);
   addSnowboard(kit);
   const meshes = kit.meshes();
-  cutaway(meshes);
-  group.add(...meshes);
+  trapdoor.group.userData.surface = 'ceiling';
+  cutaway([...meshes, trapdoor.group]);
+  group.add(...meshes, trapdoor.group);
   const update = (seconds) => {
     flicker(seconds);
     snowfall(seconds);
   };
-  return { group, update, dispose: () => dispose(group) };
+  return { group, trapdoor, update, dispose: () => dispose(group) };
 }
 
 function dispose(group) {
@@ -89,15 +92,15 @@ function dispose(group) {
 
 // What is fixed to a wall or the ceiling hides while the camera is beyond that surface, as the surface
 // itself does by facing only inward. The shell checks as it draws, so a change shows from the next frame.
-function cutaway(meshes) {
-  const fixed = meshes.filter((mesh) => OUTSIDE[mesh.userData.surface]);
+function cutaway(objects) {
+  const fixed = objects.filter((object) => OUTSIDE[object.userData.surface]);
   const camera = new Vector3();
   const look = (renderer, scene, viewer) => {
     camera.setFromMatrixPosition(viewer.matrixWorld);
-    for (const mesh of fixed) mesh.visible = !OUTSIDE[mesh.userData.surface](camera);
+    for (const object of fixed) object.visible = !OUTSIDE[object.userData.surface](camera);
   };
-  for (const mesh of meshes) {
-    if (!OUTSIDE[mesh.userData.surface]) mesh.onBeforeRender = look;
+  for (const object of objects) {
+    if (!OUTSIDE[object.userData.surface]) object.onBeforeRender = look;
   }
 }
 

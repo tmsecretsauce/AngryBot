@@ -15,7 +15,7 @@ import { ease, tween, wait } from './tween.js';
 export const CHAIR_DEPTH = 0.31; // from the chair's back feet to the middle of its seat
 export const TIPPED_OVER = -1.5;
 const PUSHED_BACK = -0.75; // how far a chair slides when its horse gets up
-const WALKWAY = 4.1;   // the way round the table, clear of every chair even pushed back
+export const WALKWAY = 4.1; // the way round the table, clear of every chair even pushed back
 const ARC_STEP = 0.4;  // radians between points on it
 const DOOR_ANGLE = Math.atan2(DOOR.x, ROOM.south);
 const THROUGH_DOOR = [ // in at the door, over the threshold, and along the corridor out of sight
@@ -353,7 +353,7 @@ export function createSeat(scene, seat, tell) {
         await tip(place, 0, WALK.rise * 2, ease.inOut);
       });
     },
-    // Lost five times running: up out of the chair, which goes over backward, and `fight(horse)` plays out going for
+    // Lost too often in a row: up out of the chair, which goes over backward, and `fight(horse)` plays out going for
     // the dealer, resolving once the horse is free to come back to its chair. Whatever the table asks of the
     // seat meanwhile, its bets and its cards included, goes on without it.
     attack(fight) {
@@ -372,6 +372,26 @@ export function createSeat(scene, seat, tell) {
         await fight(horse);
         moveInto(place, horse.root);
         await comeHome(horse);
+        away = false;
+        tell(seat, 'calmedDown');
+      });
+    },
+    // The same, but it goes for the dealer from where it stands: up in front of its chair, where `fight(horse)` plays
+    // out, and back down into it.
+    standUp(fight) {
+      const horse = sitter;
+      mood = 'angry';
+      away = true;
+      then(async () => {
+        horse.setMood('angry');
+        horse.stand(true);
+        walking.add(horse);
+        await moveChair(PUSHED_BACK / 2);
+        await fight(horse);
+        walking.delete(horse);
+        await turn(horse, 0);
+        horse.stand(false);
+        await moveChair(0);
         away = false;
         tell(seat, 'calmedDown');
       });

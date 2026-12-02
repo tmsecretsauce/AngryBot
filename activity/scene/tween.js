@@ -9,6 +9,7 @@ export const ease = {
   linear: (k) => k,
   out: (k) => 1 - (1 - k) ** 3,
   inOut: (k) => (k < 0.5 ? 4 * k ** 3 : 1 - (-2 * k + 2) ** 3 / 2),
+  gentle: (k) => k * k * (3 - 2 * k),
   // Overshoots a little past the end, then settles.
   back: (k) => 1 + 2.7 * (k - 1) ** 3 + 1.7 * (k - 1) ** 2,
 };

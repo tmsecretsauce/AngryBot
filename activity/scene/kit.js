@@ -100,7 +100,7 @@ function paintLabel(ctx) {
 }
 
 // Wood grain runs along each face whatever way the part is turned: UVs come from the face's position.
-function projectUVs(geometry, tile) {
+export function projectUVs(geometry, tile) {
   const { position, normal, uv } = geometry.attributes;
   for (let i = 0; i < position.count; i++) {
     const nx = Math.abs(normal.getX(i));

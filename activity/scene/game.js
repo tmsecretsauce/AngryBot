@@ -9,6 +9,7 @@ import { createBrawl } from './brawl.js';
 import { cue } from './cues.js';
 import { createChair } from './chair.js';
 import { createDealing } from './dealing.js';
+import { WAYS, createExecution } from './execution.js';
 import { BANANA_RELEASE, OUTBURSTS, TANTRUM_SLAMS } from './gestures.js';
 import { createHaze } from './haze.js';
 import { createDealerHorse } from './horse.js';
@@ -25,7 +26,8 @@ import { ease, tween, wait } from './tween.js';
 const SMALLEST_BANANA = BANANAS.at(-1).value;
 const LOSSES = new Set(['loss', 'bigLoss', 'broke']);
 const RESULT_GESTURES = { bigWin: 'dance', win: 'pump', push: 'shrug' };
-const LOSSES_BEFORE_A_FIGHT = 5;
+// This many losses running and a horse kills the dealer; one more, at the hands of the next dealer, and it beats it up.
+const LOSSES_BEFORE_AN_EXECUTION = 5;
 // What a horse does about a loss that hurts, and about a huge one: the next in the list each round, so that it never
 // does the same twice running and everyone at the table sees it do the same thing.
 const SORE = ['thunk', 'hoofSlam', 'headSlam'];
@@ -50,7 +52,7 @@ export function createGame(canvas, onShown) {
   scene.add(room.group, table);
 
   // The dealer in its chair, hinged on the chair's back feet so the two can go over backward together.
-  const dealerHorse = createDealerHorse();
+  let dealerHorse = createDealerHorse();
   const dealerChair = createChair();
   const dealerSeat = new Group();
   dealerSeat.position.copy(DEALER.chair).setZ(DEALER.chair.z - CHAIR_DEPTH);
@@ -63,8 +65,10 @@ export function createGame(canvas, onShown) {
   let dealerGaze = null;
   let dealerMood = 'idle';
   let dazedUntil = 0;
+  let condemned = false; // being killed, and past answering anything else
   const dealer = {
     act(name) {
+      if (condemned) return;
       dealerHorse.act(name);
       dealerFreeAt = clock + GESTURE_SECONDS[name];
     },
@@ -78,7 +82,20 @@ export function createGame(canvas, onShown) {
     daze() {
       dazedUntil = clock + BRAWL.dazed;
       dealerHorse.setMood('dazed');
-      wait(BRAWL.dazed).then(() => clock >= dazedUntil && dealerHorse.setMood(dealerMood));
+      wait(BRAWL.dazed).then(() => clock >= dazedUntil && !condemned && dealerHorse.setMood(dealerMood));
+    },
+    // The horse in the dealer's chair, for an execution to do with as it likes until the next one takes over.
+    condemn() {
+      condemned = true;
+      return dealerHorse;
+    },
+    succeed(horse) {
+      dealerHorse = horse;
+      condemned = false;
+      dealerMood = 'idle';
+      dealerFreeAt = clock + GESTURE_SECONDS.dropIn;
+      dazedUntil = 0;
+      lastAttacker = null;
     },
   };
 
@@ -98,6 +115,7 @@ export function createGame(canvas, onShown) {
     hit: (speed) => bananaHit(speed, head),
   }));
   const brawl = createBrawl(scene, { stage, table, dealerSeat, dealer, seats, cards, mess, looseThings, grabPints });
+  const execution = createExecution(scene, { stage, trapdoor: room.trapdoor, dealerSeat, dealer, seats, mess, jump });
   let outcomes = []; // how each seat's last round went, which colours how it takes the others' luck
   const lossesRunning = Array(SEATS).fill(0); // rounds in a row each seat's player has lost
   const fumingOver = Array(SEATS).fill(null); // the round each seat's horse last banged the table about
@@ -114,6 +132,7 @@ export function createGame(canvas, onShown) {
     dealerHorse.watch(walker ?? dealerGaze);
     dealerHorse.update(time, dt);
     for (const seat of seats) seat.update(time, dt, walker);
+    execution.update(time, dt, brawl.tableStands);
     haze.update(dt, seats.reduce((sum, { horse }) => sum + (horse?.fogging ?? 0), dealerHorse.fogging));
     if (inFlight) for (const part of dealerBody) dealerHorse.root.localToWorld(part.center.copy(part.at));
     mess.bumpers = inFlight ? dealerBody : [];
@@ -127,7 +146,7 @@ export function createGame(canvas, onShown) {
 
   // Plays the room forward to `state`. States that arrive while it is busy are skipped over, so a window
   // that was hidden for a while comes back to the present instead of replaying everything it missed. A
-  // fight holds the next state back until the table is on its feet again.
+  // fight holds the next state back until the table is on its feet again, and an execution until there is a dealer.
   async function sync(state) {
     latest = state;
     if (playing) return;
@@ -137,7 +156,7 @@ export function createGame(canvas, onShown) {
       await play(shown, next).catch(console.error);
       shown = next;
       onShown(shown);
-      await brawl.over;
+      await Promise.all([brawl.over, execution.over]);
     }
     playing = false;
   }
@@ -305,14 +324,14 @@ export function createGame(canvas, onShown) {
   // ---------------------------------------------------------------- the end of the round
 
   // Every horse takes its result the way a person would, in proportion, and the table answers the big ones.
-  // One that has lost too often in a row goes for the dealer instead, unless the room is playing catch-up.
+  // One that has lost too often in a row takes it out on the dealer instead, unless the room is playing catch-up.
   function takeResults(state) {
     const awake = (player, seat) => player?.connected && player.hands.length && seats[seat].horse;
     outcomes = state.seats.map((player, seat) => (awake(player, seat) ? outcomeOf(player) : null));
     countLosses(state);
     const attacker = state === latest ? attackerOf(state) : null;
     outcomes.forEach((outcome, seat) => {
-      if (seat === attacker) attack(seat, outcome);
+      if (seat === attacker) attack(state, seat, outcome);
       else if (outcome) takeResult(state, seat, outcome);
     });
 
@@ -337,14 +356,19 @@ export function createGame(canvas, onShown) {
   function attackerOf(state) {
     let attacker = null;
     outcomes.forEach((outcome, seat) => {
-      if (!LOSSES.has(outcome) || lossesRunning[seat] < LOSSES_BEFORE_A_FIGHT) return;
+      if (!LOSSES.has(outcome) || lossesRunning[seat] < LOSSES_BEFORE_AN_EXECUTION) return;
       if (attacker === null || netOf(state.seats[seat]) < netOf(state.seats[attacker])) attacker = seat;
     });
     return attacker;
   }
 
-  function attack(seat, outcome) {
+  // How the dealer is killed goes by the round, so that everyone at the table sees the same.
+  function attack(state, seat, outcome) {
     cue(outcome);
+    if (lossesRunning[seat] === LOSSES_BEFORE_AN_EXECUTION) {
+      execution.start(seat, WAYS[(state.round + seat) % WAYS.length]);
+      return;
+    }
     lossesRunning[seat] = 0;
     lastAttacker = seat;
     brawl.start(seat);
@@ -615,6 +639,9 @@ export function createGame(canvas, onShown) {
     },
     get tableStands() {
       return brawl.tableStands;
+    },
+    get filming() {
+      return stage.filming;
     },
   };
 }

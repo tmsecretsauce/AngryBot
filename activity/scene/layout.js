@@ -25,6 +25,9 @@ export const ROOM = {
 // The way in and out, in the south wall: a barn door wide and tall enough for a horse.
 export const DOOR = { x: 3.4, width: 2.2, height: 3.3 };
 
+// The trapdoor over the dealer's chair, boxed in `drop` deep between the ceiling boards and the beams' undersides.
+export const TRAPDOOR = { x: 0, z: -1.35, width: 1.9, depth: 1.7, drop: 0.26 };
+
 export const SEATS = 6;
 export const SEAT_STEP = MathUtils.degToRad(30);
 

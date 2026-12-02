@@ -20,6 +20,22 @@ export const hide = new MeshPhysicalMaterial({
 
 const hair = { value: null };
 
+// The same hide with a round hole right through it, `radius` wide about the line through `centre` along `axis`, all in
+// the shape's own space.
+export function pierced(centre, axis, radius) {
+  const material = hide.clone();
+  material.onBeforeCompile = (shader) => {
+    hide.onBeforeCompile(shader);
+    Object.assign(shader.uniforms, { holeCentre: { value: centre }, holeAxis: { value: axis }, holeRadius: { value: radius } });
+    shader.fragmentShader = shader.fragmentShader
+      .replace('#include <common>', 'uniform vec3 holeCentre;\nuniform vec3 holeAxis;\nuniform float holeRadius;\n#include <common>')
+      .replace('#include <clipping_planes_fragment>', `#include <clipping_planes_fragment>
+        vec3 fromHole = vHairAt - holeCentre;
+        if (length(fromHole - holeAxis * dot(fromHole, holeAxis)) < holeRadius) discard;`);
+  };
+  return material;
+}
+
 hide.onBeforeCompile = (shader) => {
   hair.value ??= paintHair();
   shader.uniforms.hairMap = hair;

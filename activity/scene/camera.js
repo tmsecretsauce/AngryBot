@@ -1,12 +1,13 @@
-// The camera: the shot it frames by itself, where the player moves it, and how it sways and bounces.
+// The camera: the shot it frames by itself, where the player moves it, how it sways and bounces, and the shots a scene
+// is filmed in.
 // A view circles a point on the table: turned `yaw` round it, raised `pitch` above it, `distance` away.
 
-import { Euler, MathUtils, PerspectiveCamera, Vector3 } from 'three';
+import { Euler, MathUtils, Matrix4, PerspectiveCamera, Quaternion, Vector3 } from 'three';
 import { effects } from '../settings.js';
 import { CAMERA } from '../tuning.js';
 import { createControls } from './controls.js';
 import { CARD, DEALER, REACH, ROOM, SEATS, TABLE, seatPoint } from './layout.js';
-import { calm } from './tween.js';
+import { calm, ease, tween } from './tween.js';
 
 // The shot the camera frames by itself never turns: it looks down the same way and slides only across
 // and up the screen, and back from the table.
@@ -38,6 +39,8 @@ export function createCamera(canvas) {
   const underPointer = new Vector3();
   const facing = new Euler();
   const seen = new Vector3();
+  const filmed = { eye: new Vector3(), at: new Vector3(), turn: new Quaternion(), look: new Matrix4(), point: new Vector3() };
+  let film = null; // the shot a scene is being filmed in: { from, to, along, share }
   let framed = false;
   let moved = false;
   let held = false;
@@ -107,6 +110,7 @@ export function createCamera(canvas) {
 
   // The player takes over from wherever the camera is at that moment.
   function takeOver() {
+    cutFilm();
     if (moved) return;
     moved = true;
     copyView(goal, shown);
@@ -165,6 +169,7 @@ export function createCamera(canvas) {
   }
 
   function goHome() {
+    cutFilm();
     controls.stop();
     moved = false;
     shown.yaw = MathUtils.euclideanModulo(shown.yaw + Math.PI, 2 * Math.PI) - Math.PI;
@@ -178,8 +183,60 @@ export function createCamera(canvas) {
     steadiness += ((held ? 0 : 1) - steadiness) * ease;
     place(shown, camera.position);
     camera.rotation.set(-pitchFrom(shown.target, camera.position), shown.yaw, 0);
+    if (film) showFilm();
     if (!calm) shake(time);
     camera.updateMatrixWorld();
+  }
+
+  // Cuts to the shot `from` and moves over `seconds` to the shot `to`. A shot is { eye, at, fov, roll }; its two points
+  // are fixed, or functions asked every frame. The player's own view comes back when they move it or the film ends.
+  function startFilm(from, to = from, seconds = 0) {
+    if (calm) return;
+    const shot = { from, to, along: 0, share: 1 };
+    film = shot;
+    tween({ seconds, easing: ease.gentle, update: (k) => { shot.along = k; } });
+  }
+
+  // Glides from the last shot back to the player's own view.
+  function endFilm(seconds) {
+    const shot = film;
+    if (!shot) return;
+    tween({ seconds, easing: ease.inOut, update: (k) => { shot.share = 1 - k; } }).then(() => film === shot && cutFilm());
+  }
+
+  function cutFilm() {
+    film = null;
+    setLens(CAMERA.fov);
+  }
+
+  function showFilm() {
+    const { from, to, along, share } = film;
+    const { eye, at, turn, look } = filmed;
+    between(eye, from.eye, to.eye, along);
+    between(at, from.at, to.at, along);
+    turn.setFromRotationMatrix(look.lookAt(eye, at, camera.up));
+    camera.position.lerp(eye, share);
+    camera.quaternion.slerp(turn, share);
+    camera.rotateZ(MathUtils.lerp(from.roll ?? 0, to.roll ?? 0, along) * share);
+    setLens(MathUtils.lerp(CAMERA.fov, fovOf(MathUtils.lerp(from.fov, to.fov, along)), share));
+  }
+
+  function between(point, from, to, along) {
+    point.copy(typeof from === 'function' ? from() : from);
+    if (to !== from) point.lerp(typeof to === 'function' ? to() : to, along);
+  }
+
+  // A shot is framed for a window half as wide again as it is tall; a narrower one opens the lens to fit as much in.
+  function fovOf(fov) {
+    const wider = Math.max(1, CAMERA.filmAspect / camera.aspect);
+    const half = Math.atan(Math.tan(MathUtils.degToRad(fov) / 2) * wider);
+    return Math.min(CAMERA.widestLens, MathUtils.radToDeg(half) * 2);
+  }
+
+  function setLens(fov) {
+    if (camera.fov === fov) return;
+    camera.fov = fov;
+    camera.updateProjectionMatrix();
   }
 
   // Puts the camera for `view` into `position`: drawn in short of a wall rather than through it, and lifted
@@ -220,6 +277,11 @@ export function createCamera(canvas) {
   return {
     camera,
     update,
+    film: startFilm,
+    endFilm,
+    get filming() {
+      return film !== null;
+    },
     get moved() {
       return moved;
     },

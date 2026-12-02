@@ -13,6 +13,13 @@
 //   tableFlip            the table is heaved over and thrown clear
 //   tableCrash           the thrown table comes down
 //   blow (strength)      a hoof lands on the dealer; 0 to 1, how hard
+//   dealerPanic          the dealer sees what is about to be done to it
+//   gunOut, gunCock, gunshot, bulletHit, blowSmoke         the dealer is shot
+//   katanaGrip, slash, sheathe, sheatheClick, spurt        its head is cut off
+//   bananaCharge, sonicBoom, pierce, bananaInWall          a banana goes through it
+//   headDown (strength)  a head comes down on the table
+//   trapdoorCreak, trapdoorOpen, fallIn, landIn, trapdoorShut      the next dealer arrives
+//   poof                 what is left of the last one goes up in smoke
 //   tableSet             the table is set back on its feet
 //   chairScrape          a chair is pushed back or pulled in
 //   chairFall            a chair goes over

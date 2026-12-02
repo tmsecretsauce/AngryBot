@@ -10,13 +10,14 @@ import { advanceTweens } from './tween.js';
 
 const SLOW_FRAME = 1 / 40;
 const FAST_FRAME = 1 / 55;
+const EXPOSURE = 1.05;
 
 export function createStage(canvas) {
   const renderer = new WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance' });
   renderer.shadowMap.enabled = true;
   renderer.shadowMap.type = PCFSoftShadowMap;
   renderer.toneMapping = ACESFilmicToneMapping;
-  renderer.toneMappingExposure = 1.05;
+  renderer.toneMappingExposure = EXPOSURE;
 
   const scene = new Scene();
   scene.environment = new PMREMGenerator(renderer).fromScene(new RoomEnvironment(), 0.04).texture;
@@ -55,12 +56,16 @@ export function createStage(canvas) {
   const clock = new Clock();
   const everyFrame = [];
   let time = 0;
+  let cameraTime = 0;
+  let pace = 1;
 
   function playFrame(dt) {
-    time += dt;
-    view.update(time, dt);
-    advanceTweens(dt);
-    for (const update of everyFrame) update(time, dt);
+    cameraTime += dt;
+    view.update(cameraTime, dt);
+    const passed = dt * pace;
+    time += passed;
+    advanceTweens(passed);
+    for (const update of everyFrame) update(time, passed);
     renderer.render(scene, view.camera);
   }
 
@@ -83,6 +88,22 @@ export function createStage(canvas) {
       }
     },
     punch: view.punch,
+    // How fast everything in the room goes, 1 as it should; the camera keeps its own time.
+    set pace(rate) {
+      pace = rate;
+    },
+    // How bright the picture is, 1 as it should be.
+    set brightness(amount) {
+      renderer.toneMappingExposure = EXPOSURE * amount;
+    },
+    // Films the room in a shot of its own, and goes back to the player's view; see camera.js.
+    film: view.film,
+    endFilm: view.endFilm,
+    get filming() {
+      return view.filming;
+    },
+    // Gets the GPU ready to draw `object`, which is not in the room yet, so that it does not stall when it appears.
+    warmUp: (object) => renderer.compileAsync(object, view.camera, scene),
     // `handle(x, y)` is offered every tap on the room first, and returns whether it was for it.
     onTap: view.onTap,
     // Whose end of the table an upright window frames: a seat number, or null for the dealer and the middle.

@@ -1,4 +1,4 @@
-// A horse that has lost five times running goes for the dealer: the table heaved over, the dealer beaten where it
+// A horse that has lost too often in a row goes for the dealer: the table heaved over, the dealer beaten where it
 // sits, and what the rest of the table makes of it.
 
 import { arm, arms, crouch, side } from './body.js';

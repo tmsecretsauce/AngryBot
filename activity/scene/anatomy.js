@@ -15,7 +15,7 @@ import {
 import { createSmoke, createSpliff } from './smoke.js';
 import { TAIL_HAIR, tailGeometry, torsoGeometry } from './trunk.js';
 
-export { DEALER_LOOK, PLAYER_LOOKS } from './coats.js';
+export { DEALER_LOOKS, PLAYER_LOOKS } from './coats.js';
 export { HIP, POLL } from './skeleton.js';
 
 const HAT_SIZE = 1.2;
@@ -26,6 +26,8 @@ const SPLIFF_GRIP = { at: [0.078, -0.096, 0.519], turn: [-0.587, -0.512, 1.426] 
 const FINGER_ROOT = [0.01, -0.07, 0.47];
 // Where a bump of ketamine is heaped on it, on the back of the pastern.
 const POWDER_AT = [0.005, -0.01, 0.36];
+// Where a weapon is held in it.
+const GRIP = [0.01, -0.09, 0.46];
 
 const gloss = new MeshStandardMaterial({ color: '#0b0908', roughness: 0.1 });
 
@@ -58,7 +60,7 @@ export function buildRig(root, look, hat) {
 
   const rig = {
     body, torso, neck, head, ears, hat: hatRide, tail: [tailRoot, tailMiddle, tailEnd],
-    shoulders: [], elbows: [], knees: [], hips: [], shins: [],
+    shoulders: [], elbows: [], knees: [], hips: [], shins: [], held: new Group(),
     eyes, spliff: createSpliff(), finger: createFinger(), powder: createPowder(), smoke: createSmoke(root), mouth: new Vector3(0, -0.53, 0.3),
   };
   for (const side of [1, -1]) {
@@ -86,6 +88,8 @@ export function buildRig(root, look, hat) {
   rig.knees[1].add(rig.finger);
   rig.powder.position.set(...POWDER_AT);
   rig.knees[1].add(rig.powder);
+  rig.held.position.set(...GRIP);
+  rig.knees[1].add(rig.held);
   return rig;
 }
 

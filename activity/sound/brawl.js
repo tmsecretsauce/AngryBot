@@ -52,7 +52,7 @@ export function tableCrash(out, t) {
 }
 
 // Timber splitting: a burst of dry ticks, the crack itself, and the fibres tearing after it.
-function crack(out, t) {
+export function crack(out, t) {
   for (let i = 0; i < 7; i++) noise(out, t + i * 0.006 * vary(0.5), { type: 'highpass', freq: 1500, peak: 0.8 - 0.1 * i, decay: 0.01 });
   noise(out, t, { freq: 2600, q: 1.5, peak: 0.7, decay: 0.07 });
   noise(out, t + 0.02, { freq: 1800, to: 900, q: 2, peak: 0.35, attack: 0.01, decay: 0.2 });

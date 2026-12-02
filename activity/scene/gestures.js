@@ -7,6 +7,7 @@ import { ANSWERING } from './gestures/answering.js';
 import { BRAWLING } from './gestures/brawl.js';
 import { DEALING } from './gestures/dealer.js';
 import { EMOTING } from './gestures/emotes.js';
+import { EXECUTING } from './gestures/execution.js';
 import { FIDGETING } from './gestures/fidgets.js';
 import { BUMPING } from './gestures/ketamine.js';
 import { MOODS } from './gestures/moods.js';
@@ -19,12 +20,19 @@ export { MOODS };
 export { OUTBURSTS } from './gestures/outbursts.js';
 export { TANTRUM_SLAMS } from './gestures/results.js';
 export { BANANA_RELEASE } from './gestures/emotes.js';
+export { GUN, IAI, LANDED, PITCH } from './gestures/execution.js';
 export { FLIP_HEAVE, FLIP_LIFT, FLIP_STANCE, PUMMEL_BLOWS, PUMMEL_STANCE } from './gestures/brawl.js';
 
-export const GESTURES = { ...PLAYING, ...RESULTS, ...BANGING, ...ANSWERING, ...DEALING, ...FIDGETING, ...BRAWLING, ...SMOKING, ...EMOTING, ...BUMPING };
+export const GESTURES = { ...PLAYING, ...RESULTS, ...BANGING, ...ANSWERING, ...DEALING, ...FIDGETING, ...BRAWLING, ...SMOKING, ...EMOTING, ...BUMPING, ...EXECUTING };
 
 // Gestures that end in exactly the pose a mood holds, so that a horse in that mood takes it up without easing in.
-export const ENDS_HELD = { tantrum: MOODS.angry.hold, beaten: MOODS.outCold.hold };
+export const ENDS_HELD = {
+  tantrum: MOODS.angry.hold,
+  beaten: MOODS.outCold.hold,
+  shotDead: MOODS.faceDown.hold,
+  beheaded: MOODS.limp.hold,
+  holed: MOODS.limp.hold,
+};
 
 // What a seated horse with nothing to do picks from: players, and the dealer.
 export const FIDGETS = [

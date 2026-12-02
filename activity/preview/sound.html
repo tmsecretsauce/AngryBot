@@ -34,6 +34,10 @@
     ['slam', 0.4], ['slam', 0.7], ['slam', 1], ['scatter'], ['chairScrape'], ['chairFall'], ['step'], ['thud'],
     ['push'], ['win'], ['bigWin'], ['blackjack'], ['loss'], ['bigLoss'], ['broke'], ['press'], ['refuse'],
     ['tableFlip'], ['tableCrash'], ['blow', 0.3], ['blow', 0.6], ['blow', 1], ['tableSet'],
+    ['dealerPanic'], ['gunOut'], ['gunCock'], ['gunshot'], ['bulletHit'], ['blowSmoke'],
+    ['katanaGrip'], ['slash'], ['sheathe'], ['sheatheClick'], ['spurt'],
+    ['bananaCharge'], ['sonicBoom'], ['pierce'], ['bananaInWall'],
+    ['trapdoorCreak'], ['trapdoorOpen'], ['fallIn'], ['landIn'], ['trapdoorShut'], ['poof'],
   ];
   const label = ([name, detail]) => (detail === undefined ? name : `${name} ${detail}`);
 
@@ -72,7 +76,7 @@
     for (let i = 0; i < 6; i++) setTimeout(() => cue('step'), i * 125);
   });
 
-  // The dealer has won five times running. The loser's chair goes over, the table is heaved at the back wall with
+  // The dealer has won once too often. The loser's chair goes over, the table is heaved at the back wall with
   // everything on it, the table watches, the loser charges four metres and beats the dealer out of its chair,
   // dusts its hooves, the table laughs, and the table is set back on its feet.
   const ONLOOKERS = 5;

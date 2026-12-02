@@ -4,7 +4,7 @@
 
 import { Group, MathUtils, Vector3 } from 'three';
 import { FIDGET, GESTURE_SECONDS, HAZE, KETAMINE, POSE } from '../tuning.js';
-import { DEALER_LOOK, HIP, PLAYER_LOOKS, POLL, buildRig } from './anatomy.js';
+import { DEALER_LOOKS, HIP, PLAYER_LOOKS, POLL, buildRig } from './anatomy.js';
 import { cue } from './cues.js';
 import { LIDS_ASLEEP, LIDS_HIGH, setEyes } from './eyes.js';
 import { AIMED_GESTURES, DEALER_FIDGETS, ENDS_HELD, FIDGETS, GESTURES, MOODS, SMALL_GESTURES } from './gestures.js';
@@ -36,8 +36,9 @@ export function createPlayerHorse(seat, hat = seat) {
   return createHorse(PLAYER_LOOKS[seat], PLAYER_HATS[hat](), FIDGETS);
 }
 
-export function createDealerHorse() {
-  return createHorse(DEALER_LOOK, DEALER_HAT(), DEALER_FIDGETS);
+// The `nth` dealer to take the chair, from 0.
+export function createDealerHorse(nth = 0) {
+  return createHorse(DEALER_LOOKS[nth % DEALER_LOOKS.length], DEALER_HAT(), DEALER_FIDGETS);
 }
 
 function createHorse(look, hat, fidgets) {
@@ -75,6 +76,8 @@ function createHorse(look, hat, fidgets) {
   let twist = contortion();
   let sleepy = 0;
   let blink = BLINK.soonest * Math.random();
+  let diedAt = null; // on its own clock, which stops there
+  let deadLids = 0;
   let drift = 0; // puffs owed to the joint's lit end, and to the breath out
   let blown = 0;
 
@@ -115,6 +118,7 @@ function createHorse(look, hat, fidgets) {
     rig.spliff.visible = false;
     rig.finger.visible = false;
     rig.powder.visible = false;
+    rig.held.rotation.set(0, 0, 0);
     rig.snorted = false;
     rig.toke = 0;
     rig.ember = 0;
@@ -226,8 +230,9 @@ function createHorse(look, hat, fidgets) {
   // held, and blown out of the mouth on the breath out.
   function eyesAndSmoke(t, dt) {
     high = Math.max(high - dt / HIGH_SECONDS, Math.min(1, highBefore + HIGH_PER_SMOKE * rig.toke) * Math.sign(rig.toke));
-    sleepy = MathUtils.damp(sleepy, MOOD_LIDS[mood] ?? 0, 4, dt);
-    blink -= dt;
+    const dead = diedAt !== null;
+    sleepy = MathUtils.damp(sleepy, dead ? deadLids : MOOD_LIDS[mood] ?? 0, dead ? 25 : 4, dt);
+    if (!dead) blink -= dt;
     if (blink < -BLINK.seconds) blink = BLINK.soonest + Math.random() * (BLINK.latest - BLINK.soonest);
     const blinking = blink < 0 ? Math.sin((-blink / BLINK.seconds) * Math.PI) : 0;
     setEyes(rig.eyes, Math.max(blinking, sleepy, high * LIDS_HIGH, rig.squint), high);
@@ -254,7 +259,7 @@ function createHorse(look, hat, fidgets) {
 
   // A horse sitting with nothing to do finds something to do.
   function fidget(dt) {
-    const bored = (mood === 'idle' || mood === 'keen') && goal.stand === 0 && numb < KETAMINE.tooFarGone;
+    const bored = diedAt === null && (mood === 'idle' || mood === 'keen') && goal.stand === 0 && numb < KETAMINE.tooFarGone;
     if (!bored) return;
     nextFidget -= dt;
     if (nextFidget >= 0) return;
@@ -264,6 +269,7 @@ function createHorse(look, hat, fidgets) {
 
   return {
     root,
+    rig,
     act,
     // Puts a different hat on its head, at once.
     wearHat(hat) {
@@ -296,6 +302,7 @@ function createHorse(look, hat, fidgets) {
     },
     // Turns the head toward a point in the room, or back to its own cards with null.
     watch(point) {
+      if (diedAt !== null) return;
       if (!point) {
         goal.turn = 0;
         return;
@@ -303,6 +310,12 @@ function createHorse(look, hat, fidgets) {
       root.updateWorldMatrix(true, false);
       const local = root.worldToLocal(point.clone());
       goal.turn = MathUtils.clamp(Math.atan2(local.x, local.z - POLL[2]), -0.9, 0.9);
+    },
+    // Dead: no breath, no blink, no looking round and no fidget from now on, only what a gesture or its mood's pose makes
+    // of the body. `lids` is how far its eyes are left shut, which can still be changed.
+    die(lids) {
+      diedAt ??= rig.time;
+      deadLids = lids;
     },
     stand(up) {
       goal.stand = up ? 1 : 0;
@@ -320,7 +333,7 @@ function createHorse(look, hat, fidgets) {
       holding = held && goal.stand === 0 ? 1 : 0;
     },
     update(time, dt) {
-      const t = time + phase;
+      const t = diedAt ?? time + phase;
       for (const key in pose) pose[key] = MathUtils.damp(pose[key], goal[key], 6, dt);
       rig.turn = pose.turn;
       rig.time = t;

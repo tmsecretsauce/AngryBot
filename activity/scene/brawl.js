@@ -1,6 +1,6 @@
-// Five losses running, and a horse goes for the dealer: the table heaved over and hurled against the north wall
-// with everything on it flying, a charge across the bare floor, a beating that ends with the dealer on its back,
-// and the table heaved back onto its feet exactly where it stood.
+// Still losing after the last dealer was killed for it, and a horse goes for this one: the table heaved over and hurled
+// against the north wall with everything on it flying, a charge across the bare floor, a beating that ends with the
+// dealer on its back, and the table heaved back onto its feet exactly where it stood.
 
 import { Euler, MathUtils, Quaternion, Vector3 } from 'three';
 import { effects } from '../settings.js';
@@ -117,7 +117,7 @@ export function createBrawl(scene, { stage, table, dealerSeat, dealer, seats, ca
     cue('tableFlip');
     stage.punch(BRAWL.heaveShake);
     dealer.act('cower');
-    flinch('recoil');
+    flinch(seats, 'recoil');
     tableStands = false;
     mess.table = null;
     sendFlying(seatPoint(seat, TABLE.radius));
@@ -246,7 +246,7 @@ export function createBrawl(scene, { stage, table, dealerSeat, dealer, seats, ca
       done = at;
       cue('blow', strength);
       stage.punch(BRAWL.blowShake * strength);
-      flinch('wince', BRAWL.wincing);
+      flinch(seats, 'wince', BRAWL.wincing);
       if (n === PUMMEL_BLOWS.length - 1) floorDealer();
     }
     await wait((1 - done) * GESTURE_SECONDS.pummel);
@@ -264,13 +264,6 @@ export function createBrawl(scene, { stage, table, dealerSeat, dealer, seats, ca
     return tip(dealerSeat, 0, BRAWL.getUp, ease.inOut);
   }
 
-  // Every horse at the table in a state to, or only some by `chance`, flinching at once at what just happened.
-  function flinch(gesture, chance = 1) {
-    for (const seat of seats) {
-      if (seat.horse && seat.freeIn < Infinity && !seat.drinking && Math.random() < chance) seat.act(gesture);
-    }
-  }
-
   return {
     start,
     // Resolves once the table is back on its feet after the latest fight.
@@ -283,6 +276,13 @@ export function createBrawl(scene, { stage, table, dealerSeat, dealer, seats, ca
   };
 }
 
+// Every horse at the table in a state to, or only some by `chance`, flinching at once at what just happened.
+export function flinch(seats, gesture, chance = 1) {
+  for (const seat of seats) {
+    if (seat.horse && seat.freeIn < Infinity && !seat.drinking && Math.random() < chance) seat.act(gesture);
+  }
+}
+
 // Where the horse stands to heave the upturned table back: at its edge on the room side, off the line home so
 // the table flies past it.
 function backStance({ at }, side) {
@@ -293,7 +293,7 @@ function backStance({ at }, side) {
 }
 
 // Moves a horse straight to `to` at `speed`, turning as it goes to face `facing` when it gets there.
-function travel(horse, to, speed, facing) {
+export function travel(horse, to, speed, facing) {
   const { root } = horse;
   const from = root.position.clone();
   const fromTurn = root.rotation.y;
@@ -308,7 +308,7 @@ function travel(horse, to, speed, facing) {
   });
 }
 
-function turn(horse, to) {
+export function turn(horse, to) {
   const from = horse.root.rotation.y;
   const by = shortest(to - from);
   return tween({ seconds: WALK.turn, easing: ease.inOut, update: (k) => { horse.root.rotation.y = from + by * k; } });
@@ -320,7 +320,7 @@ function followThrough() {
 }
 
 // The way a horse at `from` faces to look at `to`.
-function bearing(from, to) {
+export function bearing(from, to) {
   return Math.atan2(to.x - from.x, to.z - from.z);
 }
 

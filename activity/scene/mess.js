@@ -8,6 +8,7 @@ import { ROOM, TABLE } from './layout.js';
 import { RAIL_TOP, UNDERSIDE } from './table.js';
 
 export const GRAVITY = 9.8;
+const HALF_A_HEAD = 0.13;
 const UPTURNED_TOP = RAIL_TOP - UNDERSIDE; // the apron's underside, with the table lying upside down on its rail
 const SETTLED = 0.05; // metres a second: slower than this, a thing has come to rest
 const BUMPER_BOUNCE = 0.55; // how much of its speed into a bumper a thing keeps coming off it
@@ -22,6 +23,7 @@ const KINDS = {
   card: { bounce: 0.2, grip: 3, drag: 2.2, lift: 0.003, lies: (turn) => { turn.x = toHalfTurn(turn.x); turn.z = toHalfTurn(turn.z); } },
   banana: { bounce: 0.35, grip: 5, drag: 0.1, lift: 0, lies: (turn) => { turn.x = 0; turn.z = 0; } },
   pint: { bounce: 0.3, grip: 2.5, drag: 0.05, lift: PINT_RADIUS, lies: (turn) => { turn.x = 0; turn.z = Math.sign(turn.z || 1) * Math.PI / 2; } },
+  head: { bounce: 0.35, grip: 4, drag: 0.05, lift: HALF_A_HEAD, lies: (turn) => { turn.x = 0; turn.z = Math.sign(turn.z || 1) * Math.PI / 2; } },
   box: { bounce: 0.15, grip: 6, drag: 0.05, lift: 0, lies: (turn) => { turn.x = 0; turn.z = 0; } },
 };
 
@@ -30,7 +32,7 @@ export function createMess() {
   let table = TABLE_STANDING;
   let bumpers = [];
 
-  // Throws `object` (a 'card', 'banana', 'pint' or 'box') with `velocity` and `spin` (radians a second about
+  // Throws `object` (a 'card', 'banana', 'pint', 'head' or 'box') with `velocity` and `spin` (radians a second about
   // x, y, z). Resolves once it lies still.
   function toss(object, kind, velocity, spin) {
     still(object);

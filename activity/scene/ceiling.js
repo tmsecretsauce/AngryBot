@@ -3,7 +3,7 @@
 
 import { MeshStandardMaterial, SphereGeometry, Vector3 } from 'three';
 import { box, lathe, rod, tint } from './kit.js';
-import { ROOM } from './layout.js';
+import { ROOM, TRAPDOOR } from './layout.js';
 import { seededRandom } from './random.js';
 
 export const CEILING_TILE = { width: 2.4, height: 2.4 };
@@ -26,13 +26,17 @@ export function addCeiling(kit) {
   addLamp(overhead);
 }
 
+// A beam that would run across the trapdoor stops short of it either side.
 function addBeams(kit) {
-  const width = ROOM.east - ROOM.west;
   const y = ROOM.wallHeight - BEAM.depth / 2;
   const first = BEAM.z - Math.floor((BEAM.z - ROOM.north) / BEAM.spacing) * BEAM.spacing;
   for (let z = first; z < ROOM.south - 0.5; z += BEAM.spacing) {
     if (z - ROOM.north < 0.5) continue;
-    kit.add(kit.materials.wood, tint(box(width, BEAM.depth, BEAM.width, (ROOM.east + ROOM.west) / 2, y, z), 0x5e4130));
+    const broken = Math.abs(z - TRAPDOOR.z) < TRAPDOOR.depth / 2;
+    const stretches = broken ? [[ROOM.west, TRAPDOOR.x - TRAPDOOR.width / 2], [TRAPDOOR.x + TRAPDOOR.width / 2, ROOM.east]] : [[ROOM.west, ROOM.east]];
+    for (const [from, to] of stretches) {
+      kit.add(kit.materials.wood, tint(box(to - from, BEAM.depth, BEAM.width, (from + to) / 2, y, z), 0x5e4130));
+    }
   }
 }
 
